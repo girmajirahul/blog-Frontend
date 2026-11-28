@@ -31,8 +31,45 @@ export default function Home() {
   const [subDone, setSubDone] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [POSTS, setPOSTS] = useState([]);
-  const [Blogs,setBlogs]=useState([])
+  const [Blogs, setBlogs] = useState([])
   const navigate = useNavigate();
+
+  const lines = [
+    'write: "Think. Create. Inspire.",',
+    'share: "Your Ideas With The World",',
+    'connect: "With Curious Minds",',
+    'grow: "One Story At A Time",',
+    'status: "Ready To Publish"'
+  ];
+
+  const [lineIndex, setLineIndex] = useState(0);
+  const [text, setText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const currentLine = lines[lineIndex];
+
+    const timeout = setTimeout(() => {
+      if (!deleting) {
+        if (text.length < currentLine.length) {
+          setText(currentLine.slice(0, text.length + 1));
+        } else {
+          setDeleting(true);
+        }
+      } else {
+        if (text.length > 0) {
+          setText(text.slice(0, -1));
+        } else {
+          setDeleting(false);
+          setLineIndex((prev) => (prev + 1) % lines.length);
+        }
+      }
+    }, !deleting && text.length === currentLine.length ? 1000 : deleting ? 35 : 65);
+
+    return () => clearTimeout(timeout);
+  }, [text, deleting, lineIndex]);
+
+
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 40);
@@ -41,7 +78,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    techApi.getAll(1,6)
+    techApi.getAll(1, 6)
       .then((r) => {
         const d = r.data.data;
 
@@ -56,20 +93,20 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-      genApi.getAll(1,6)
-        .then((r) => {
-          const d = r.data.data;
-  
-          setBlogs(d.data);
-          setTotalPages(d.totalPages);
-          setTotalBlogs(d.totalBlogs);
-          setHasNextPage(d.hasNextPage);
-          setHasPreviousPage(d.hasPreviousPage);
-        })
-        .catch(() => { console.log("Using demo data.", "info"); })
-        // .finally(() => setLoading(false));
-    }, []);
-    
+    genApi.getAll(1, 6)
+      .then((r) => {
+        const d = r.data.data;
+
+        setBlogs(d.data);
+        setTotalPages(d.totalPages);
+        setTotalBlogs(d.totalBlogs);
+        setHasNextPage(d.hasNextPage);
+        setHasPreviousPage(d.hasPreviousPage);
+      })
+      .catch(() => { console.log("Using demo data.", "info"); })
+    // .finally(() => setLoading(false));
+  }, []);
+
 
   const handleSubscribe = async (e) => {
     e.preventDefault();
@@ -273,18 +310,46 @@ export default function Home() {
             {/* Right */}
             <div className="relative h-96 lg:h-[480px]">
               <div className="absolute inset-0 bg-gradient-to-br from-violet-100 to-pink-100 rounded-3xl border border-violet-200 overflow-hidden shadow-[0_8px_40px_rgba(124,58,237,0.1)]">
+
                 <div className="w-full h-full flex items-center justify-center">
                   <div className="text-center space-y-4 p-8">
+
                     <div className="text-7xl">✍️</div>
-                    <p className="text-gray-900 font-bold text-xl">Write. Publish. Inspire.</p>
-                    <p className="text-gray-500 text-sm">Join 300+ authors already sharing their knowledge</p>
-                    {/* Code snippet decoration */}
-                    <div className="bg-gray-900 rounded-xl p-4 text-left font-mono text-xs border border-gray-700 mt-4 shadow-lg">
-                      <p className="text-violet-400">const <span className="text-white">blog</span> = {"{"}</p>
-                      <p className="text-gray-400 pl-4">title: <span className="text-green-400">"My First Post"</span>,</p>
-                      <p className="text-gray-400 pl-4">author: <span className="text-green-400">"You"</span>,</p>
-                      <p className="text-gray-400 pl-4">readers: <span className="text-pink-400">50000</span></p>
+
+                    <p className="text-gray-900 font-bold text-xl">
+                      Write. Publish. Inspire.
+                    </p>
+
+                    <p className="text-gray-500 text-sm">
+                      Join 300+ authors already sharing their knowledge
+                    </p>
+
+                    {/* Animated Code Snippet */}
+                    <div className="bg-gray-900 rounded-xl p-4 text-left font-mono text-xs border border-gray-700 mt-4 shadow-lg min-h-[145px]">
+
+                      <p className="text-violet-400">
+                        const <span className="text-white">blog</span> = {"{"}
+                      </p>
+
+                      <p className="text-gray-400 pl-4 min-h-5">
+                        {lineIndex === 0 ? (
+                          <>
+                            title: <span className="text-green-400">{text}</span>
+                          </>
+                        ) : lineIndex === 1 ? (
+                          <>
+                            author: <span className="text-green-400">{text}</span>
+                          </>
+                        ) : (
+                          <>
+                            readers: <span className="text-pink-400">{text}</span>
+                          </>
+                        )}
+                        <span className="text-white animate-pulse">|</span>
+                      </p>
+
                       <p className="text-violet-400">{"}"}</p>
+
                     </div>
                   </div>
                 </div>
@@ -339,7 +404,7 @@ export default function Home() {
               <PostCard key={post._id} post={post} featured={"tech"} />
             ))}
           </div>
-          
+
           <div className=" mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {Blogs.map((post, i) => (
               <PostCard key={post._id} post={post} featured={"general"} />
@@ -417,7 +482,7 @@ function PostCard({ post, featured }) {
   const c = colorMap[post.color] ?? colorMap.violet;
   const avatarColors = ["from-violet-500 to-pink-500", "from-pink-500 to-orange-500", "from-cyan-500 to-blue-500"];
   const avClr = avatarColors[post.id % 3];
-  const navigate=useNavigate()
+  const navigate = useNavigate()
   return (
     <div className={`group bg-white border-2 rounded-3xl overflow-hidden hover:-translate-y-1.5 hover:shadow-[0_8px_30px_rgba(124,58,237,0.12)] transition-all duration-300 flex flex-col shadow-sm ${featured ? "border-violet-300" : "border-gray-100"}`}>
       {/* Top color bar */}
@@ -450,10 +515,10 @@ function PostCard({ post, featured }) {
             </div>
           </div>
           <button className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border transition-all ${c.tag} hover:scale-105`}
-           onClick={()=>{
-              const url=featured==='tech'? `/techblog/${post.slug}`:`/general/view/${post.slug}`
+            onClick={() => {
+              const url = featured === 'tech' ? `/techblog/${post.slug}` : `/general/view/${post.slug}`
               navigate(url)
-          }}>
+            }}>
             Read more
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3 h-3"><path d="M5 12h14M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>

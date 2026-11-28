@@ -2,29 +2,34 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { authService } from "../../api/auth";
 import { MessageCircle } from "lucide-react/dist/cjs/lucide-react";
-
+import { useAuth } from "../../context/AuthContext";
 export default function Navbar({ scrolled, onLogin, onSignup }) {
   const [menuOpen,     setMenuOpen]     = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [user,         setUser]         = useState(null);
-  const [authLoading,  setAuthLoading]  = useState(true);
-
+  // const [user,         setUser]         = useState(null);
+  // const [authLoading,  setAuthLoading]  = useState(true);
+  const {
+    user,
+    loading: authLoading,
+    isAuthenticated,
+    logout,
+  } = useAuth();
   const dropdownRef = useRef(null);
   const navigate    = useNavigate();
 
   /* ── Check if user already logged in ── */
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) { setAuthLoading(false); return; }
+  // useEffect(() => {
+  //   const token = localStorage.getItem("accessToken");
+  //   if (!token) { setAuthLoading(false); return; }
 
-    authService.getMe()
-      .then(res => setUser(res.data.user))
-      .catch(()  => {
-        localStorage.removeItem("accessToken");
-        setUser(null);
-      })
-      .finally(() => setAuthLoading(false));
-  }, []);
+  //   authService.getMe()
+  //     .then(res => setUser(res.data.user))
+  //     .catch(()  => {
+  //       localStorage.removeItem("accessToken");
+  //       setUser(null);
+  //     })
+  //     .finally(() => setAuthLoading(false));
+  // }, []);
 
   /* ── Close dropdown on outside click ── */
   useEffect(() => {
@@ -38,16 +43,22 @@ export default function Navbar({ scrolled, onLogin, onSignup }) {
   }, []);
 
   /* ── Logout ── */
+  // async function handleLogout() {
+  //   try {
+  //     await authService.logout();
+  //   } finally {
+  //     localStorage.removeItem("accessToken");
+  //     setUser(null);
+  //     setDropdownOpen(false);
+  //     navigate("/");
+  //   }
+  // }
+
   async function handleLogout() {
-    try {
-      await authService.logout();
-    } finally {
-      localStorage.removeItem("accessToken");
-      setUser(null);
-      setDropdownOpen(false);
-      navigate("/");
-    }
-  }
+  await logout();
+  setDropdownOpen(false);
+  navigate("/");
+}
 
   /* ── Avatar initials ── */
   function getInitials(name = "") {
@@ -83,7 +94,7 @@ export default function Navbar({ scrolled, onLogin, onSignup }) {
             {authLoading ? (
               <div className="w-9 h-9 rounded-xl bg-gray-200 animate-pulse" />
 
-            ) : user ? (
+            ) : isAuthenticated  ? (
               /* ── LOGGED IN — Avatar + Dropdown ── */
               <div className="relative" ref={dropdownRef}>
                 <button
@@ -120,7 +131,7 @@ export default function Navbar({ scrolled, onLogin, onSignup }) {
                       <DropdownItem icon={<PostsIcon />} label="My Posts"
                         onClick={() => { navigate("/my-posts"); setDropdownOpen(false); }} />
 
-                      <DropdownItem icon={<MessageCircle />} label="Chats"
+                      <DropdownItem icon={<MessageCircle size={16} />} label="Chats"
                         onClick={() => { navigate("/chat"); setDropdownOpen(false); }} />
 
                       {user.role === "admin" && (
@@ -166,7 +177,7 @@ export default function Navbar({ scrolled, onLogin, onSignup }) {
       {menuOpen && (
         <div className="md:hidden bg-white/95 backdrop-blur-xl border-b border-gray-200 shadow-lg">
           <div className="px-4 py-4 space-y-1">
-            {user ? (
+            {isAuthenticated  ? (
               <>
                 {/* Mobile user info */}
                 <div className="flex items-center gap-3 px-3 py-3 bg-gradient-to-r from-violet-50 to-pink-50 rounded-xl mb-2 border border-violet-100">
@@ -181,7 +192,7 @@ export default function Navbar({ scrolled, onLogin, onSignup }) {
 
                 <MobileMenuItem icon={<ProfileIcon />}   label="My Profile"       onClick={() => { navigate("/profile");   setMenuOpen(false); }} />
                 <MobileMenuItem icon={<PostsIcon />}     label="My Posts"         onClick={() => { navigate("/my-posts"); setMenuOpen(false); }} />
-                <MobileMenuItem icon={<MessageCircle />}     label="Chats"         onClick={() => { navigate("/chat"); setMenuOpen(false); }} />
+                <MobileMenuItem icon={<MessageCircle size={16} />}     label="Chats"         onClick={() => { navigate("/chat"); setMenuOpen(false); }} />
                 {user.role === "admin" && (
                   <MobileMenuItem icon={<DashboardIcon />} label="Admin Dashboard" onClick={() => { navigate("/admin");     setMenuOpen(false); }} accent />
                 )}
